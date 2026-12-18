@@ -153,28 +153,25 @@ function render(){
   buildSystems(q);
 }
 function buildSystems(q){
-  // 依地區列出售票系統與目前筆數（筆數依類型／搜尋計算，不受地區與售票系統篩選影響，方便跨區點選）
+  // 售票系統列只在點選某地區後顯示該地區的系統；未選地區（全部）時隱藏
+  const el=document.getElementById('systems');
+  if(region==='ALL'){el.innerHTML='';return;}
   const counts={};
   DATA.listings.forEach(i=>{
+    if(i.region!==region)return;
     if(type!=='ALL'&&normType(i.event_type)!==type)return;
     if(q&&!((i.artist||'')+' '+(i.title||'')).toLowerCase().includes(q))return;
     const k=sysKey(i);counts[k]=(counts[k]||0)+1;
   });
   const total=Object.values(counts).reduce((a,b)=>a+b,0);
-  let html='<div class="row"><span class="label">售票系統</span>'
-    +'<button type="button" class="chip'+(system==='ALL'?' active':'')+'" data-sys="ALL">全部系統／清除（'+total+'）</button></div>';
-  for(const r of Object.keys(REGIONS)){
-    const keys=Object.keys(counts).filter(k=>k.startsWith(r+'|')).sort((a,b)=>counts[b]-counts[a]);
-    if(!keys.length)continue;
-    html+='<div class="row sysgroup"><span class="rname">'+REGIONS[r]+'</span>'
-      +keys.map(k=>'<button type="button" class="chip'+(system===k?' active':'')+'" data-sys="'+esc(k)+'">'+esc(k.slice(r.length+1))+'（'+counts[k]+'）</button>').join('')
-      +'</div>';
-  }
-  const el=document.getElementById('systems');
+  const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  let html='<div class="row sysgroup"><span class="label">'+esc(REGIONS[region]||region)+'售票系統</span>'
+    +'<button type="button" class="chip'+(system==='ALL'?' active':'')+'" data-sys="ALL">全部／清除（'+total+'）</button>'
+    +keys.map(k=>'<button type="button" class="chip'+(system===k?' active':'')+'" data-sys="'+esc(k)+'">'+esc(k.slice(region.length+1))+'（'+counts[k]+'）</button>').join('')
+    +'</div>';
   el.innerHTML=html;
   el.querySelectorAll('button.chip').forEach(b=>b.onclick=()=>{
     system=b.dataset.sys;
-    if(system!=='ALL')region=system.split('|')[0];
     buildChips();render();
   });
 }
@@ -183,7 +180,7 @@ function chips(el,options,get,set){
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(b.dataset.v);buildChips();render();});
 }
 function buildChips(){
-  chips(document.getElementById('regions'),[['ALL','全部地區'],...Object.entries(REGIONS)],()=>region,v=>{region=v;if(system!=='ALL'&&v!=='ALL'&&system.split('|')[0]!==v)system='ALL';});
+  chips(document.getElementById('regions'),[['ALL','全部地區'],...Object.entries(REGIONS)],()=>region,v=>{region=v;if(v==='ALL'||(system!=='ALL'&&system.split('|')[0]!==v))system='ALL';});
   const counts={};DATA.listings.forEach(i=>{const t=normType(i.event_type);counts[t]=(counts[t]||0)+1;});
   chips(document.getElementById('types'),[['ALL','全部類型（'+DATA.listings.length+'）'],...TYPES.map(t=>[t[0],t[1]+'（'+(counts[t[0]]||0)+'）'])],()=>type,v=>type=v);
 }
